@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `organizer status --html` now writes a dashboard: a stat-card strip (total, active, waiting, stale, done), the project cards as section 01, and a review timeline (section 02) listing each live project's next review date, with overdue reviews flagged. Works in English and Arabic, no JavaScript, no network.
+
 ## [0.1.1] - 2026-12-03
 
 The project was renamed from Instinct Organizer to Smart Assistant Organizer to avoid any trademark confusion. It remains an independent community project made for use with Instinct and other AI assistants; it is not an official Instinct product. The command is still `organizer`.

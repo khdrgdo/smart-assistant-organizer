@@ -280,6 +280,28 @@ class CliTests(Base):
         self.assertEqual(main(["--root", str(ar), "status", "--html", str(out)]), 0)
         self.assertIn("dir='rtl'", out.read_text(encoding="utf-8"))
 
+    def test_html_dashboard_stats_and_timeline(self):
+        workspace.new_project(self.root, "Alpha")
+        workspace.new_project(self.root, "Beta", status="done")
+        alpha = self.root / "projects" / "alpha.md"
+        alpha.write_text(
+            alpha.read_text(encoding="utf-8").replace("updated: 2026-03-20", "updated: 2026-03-01"),
+            encoding="utf-8",
+        )
+        try:
+            out = Path(self.tmp.name) / "dash.html"
+            self.assertEqual(main(["--root", str(self.root), "status", "--html", str(out)]), 0)
+            page = out.read_text(encoding="utf-8")
+            self.assertIn("<div class='stats'>", page)
+            self.assertIn("<b>2</b><span>Total</span>", page)
+            self.assertIn("<b>1</b><span>Stale</span>", page)  # Alpha: 19 days > 14
+            self.assertIn("<b>1</b><span>Done</span>", page)
+            self.assertIn("Review timeline", page)
+            self.assertIn("<li class='over'><time>2026-03-15</time><span>Alpha</span>", page)
+            self.assertNotIn("Beta</span></li>", page.split("timeline")[-1])  # done projects have no review
+        finally:
+            os.environ.pop("ORGANIZER_TODAY", None)
+
 
 class ExampleTests(unittest.TestCase):
     """The shipped examples must stay valid and free of personal data."""

@@ -121,7 +121,7 @@ File-based assistant memory has well-documented failure modes. We read the compl
 ```text
 organizer init [path] [--lang en|ar] [--agents claude,gemini,copilot] [--ci] [--force]
 organizer new "Name" [--status active|waiting|idea|paused|done]
-organizer status [--write] [--html page.html]
+organizer status [--write] [--html page.html]   # --html writes a dashboard: stat cards, project cards, review timeline
 organizer check [--strict] [--json]
 organizer log "summary" [--project slug]
 organizer decide <slug> "decision" [--supersedes N]

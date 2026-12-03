@@ -102,7 +102,7 @@ organizer new "مشروعي الأول"
 ```text
 organizer init [path] [--lang en|ar] [--agents claude,gemini,copilot] [--ci] [--force]
 organizer new "الاسم" [--status active|waiting|idea|paused|done]
-organizer status [--write] [--html page.html]
+organizer status [--write] [--html page.html]   # ‎--html يكتب لوحة متابعة: بطاقات إحصائية وبطاقات المشاريع وجدول المراجعة
 organizer check [--strict] [--json]
 organizer log "ملخص" [--project slug]
 organizer decide <slug> "القرار" [--supersedes N]

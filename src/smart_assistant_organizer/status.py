@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+from datetime import timedelta
 from pathlib import Path
 from typing import Dict, List
 
@@ -36,6 +37,13 @@ LABELS = {
         "who_me": "me",
         "who_assistant": "assistant",
         "title": "Project status",
+        "total": "Total",
+        "active": "Active",
+        "done": "Done",
+        "sec_projects": "Projects",
+        "sec_review": "Review timeline",
+        "overdue": "overdue",
+        "no_reviews": "No live projects to review.",
     },
     "ar": {
         "project": "المشروع",
@@ -51,6 +59,13 @@ LABELS = {
         "who_me": "أنا",
         "who_assistant": "المساعد",
         "title": "حالة المشاريع",
+        "total": "الإجمالي",
+        "active": "نشطة",
+        "done": "منتهية",
+        "sec_projects": "المشاريع",
+        "sec_review": "جدول المراجعة",
+        "overdue": "متأخرة",
+        "no_reviews": "لا توجد مشاريع نشطة للمراجعة.",
     },
 }
 
@@ -203,13 +218,49 @@ def html_page(root: Path) -> str:
             )
         )
     body = "\n".join(rows) if rows else "<p>%s</p>" % html.escape(L["empty"])
+    stats = [
+        (len(projects), L["total"]),
+        (sum(1 for p in projects if p.status == "active"), L["active"]),
+        (sum(1 for p in projects if p.status == "waiting"), L["waiting"]),
+        (sum(1 for p in projects if is_stale(p, stale_days)), L["stale"]),
+        (sum(1 for p in projects if p.status == "done"), L["done"]),
+    ]
+    stat_cards = "".join(
+        "<div class='stat'><b>%d</b><span>%s</span></div>" % (n, html.escape(label.capitalize()))
+        for n, label in stats
+    )
+    today_d = today()
+    timeline = sorted(
+        (p.updated + timedelta(days=p.review_days(stale_days)), p)
+        for p in projects
+        if p.status in LIVE_STATUSES and p.updated is not None
+    )
+    timeline_rows = "".join(
+        "<li%s><time>%s</time><span>%s</span>%s</li>"
+        % (
+            " class='over'" if due < today_d else "",
+            due.isoformat(),
+            html.escape(p.title),
+            ("<em>%s</em>" % html.escape(L["overdue"])) if due < today_d else "",
+        )
+        for due, p in timeline
+    )
+    timeline_html = (
+        "<ul class='timeline'>%s</ul>" % timeline_rows
+        if timeline_rows
+        else "<p>%s</p>" % html.escape(L["no_reviews"])
+    )
     return (
         "<!doctype html><html lang='%s' dir='%s'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
         "<title>%s</title><style>%s</style></head><body><main><h1>%s</h1>"
-        "<p class='sub'>%s</p><div class='grid'>%s</div></main></body></html>"
+        "<p class='sub'>%s</p><div class='stats'>%s</div>"
+        "<h2 class='sec'><span>01</span>%s</h2><div class='grid'>%s</div>"
+        "<h2 class='sec'><span>02</span>%s</h2>%s</main></body></html>"
         % (lang, direction, html.escape(L["title"]), CSS, html.escape(L["title"]),
-           html.escape(str(today())), body)
+           html.escape(str(today())), stat_cards,
+           html.escape(L["sec_projects"]), body,
+           html.escape(L["sec_review"]), timeline_html)
     )
 
 
@@ -223,6 +274,15 @@ main{max-width:980px;margin:0 auto;padding:32px 20px}h1{margin:0 0 4px;font-size
 .card header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.card h2{font-size:18px;margin:0;flex:1}
 .pill{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
 .pill.active{color:var(--acc);border-color:var(--acc)}.stale{font-size:12px;color:#b45309;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:0 0 8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:center}
+.stat b{display:block;font-size:24px}.stat span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.sec{display:flex;align-items:baseline;gap:10px;font-size:20px;margin:26px 0 14px}
+.sec span{font-size:13px;color:var(--acc);font-weight:700}
+.timeline{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.timeline li{display:flex;gap:12px;padding:10px 14px;border-top:1px solid var(--line);font-size:14px}
+.timeline li:first-child{border-top:0}.timeline time{color:var(--mut);min-width:90px}
+.timeline li span{flex:1}.timeline li.over time,.timeline li.over em{color:#b45309;font-style:normal;font-weight:600}
 .now{color:var(--mut);margin:8px 0}dl{margin:8px 0;font-size:14px}
 dt{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-top:8px}dd{margin:0}.wait{margin:8px 0 0;padding-inline-start:18px;font-size:14px}
 """
