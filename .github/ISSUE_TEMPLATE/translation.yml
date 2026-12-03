@@ -1,0 +1,23 @@
+name: Translation or language request
+description: Add or improve a language
+labels: [i18n]
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      placeholder: Arabic, French, ...
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: What is it about?
+      options: [Improve an existing translation, Add a new language, Right-to-left layout problem]
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: See CONTRIBUTING.md for what a language needs. Use fictional example text only.

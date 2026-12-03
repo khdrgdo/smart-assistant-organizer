@@ -1,0 +1,2 @@
+# Words that must never appear in files you share. One per line, case-insensitive.
+# `organizer guard` fails when it finds one. Examples: a client name, a home address, a nickname.

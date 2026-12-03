@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the docs and FAQ first
+    url: https://github.com/khdrgdo/instinct-organizer/tree/main/docs
+    about: Quick start, file format, protocol, and FAQ.

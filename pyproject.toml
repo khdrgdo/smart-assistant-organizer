@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "instinct-organizer"
+version = "0.1.0"
+description = "Plain-Markdown project memory for you and your AI assistant. Zero dependencies, nothing leaves your machine."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = ["ai-assistant", "project-memory", "markdown", "agents-md", "organizer", "arabic"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Text Processing :: Markup :: Markdown",
+]
+
+[project.urls]
+Homepage = "https://github.com/khdrgdo/instinct-organizer"
+Issues = "https://github.com/khdrgdo/instinct-organizer/issues"
+
+[project.scripts]
+organizer = "instinct_organizer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+instinct_organizer = ["templates/**/*", "templates/*"]

@@ -1,0 +1,6 @@
+# Instinct Organizer settings. Flat `key = value` lines.
+language = "en"
+stale_days = 14
+max_project_lines = 150
+max_status_lines = 80
+max_agents_lines = 200
