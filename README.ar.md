@@ -1,11 +1,11 @@
 <div dir="rtl">
 
 <p align="center">
-  <img src="assets/banner.svg" alt="Instinct Organizer: مساعدك الذكي لا يضيّع مشاريعك" width="100%">
+  <img src="assets/banner.svg" alt="Smart Assistant Organizer: مساعدك الذكي لا يضيّع مشاريعك" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/khdrgdo/instinct-organizer/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/khdrgdo/instinct-organizer/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/khdrgdo/smart-assistant-organizer/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/khdrgdo/smart-assistant-organizer/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-blue.svg">
   <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen.svg">
@@ -14,13 +14,15 @@
 
 <p align="center"><a href="README.md">English</a> · <b>العربية</b></p>
 
-> **مشروع مجتمعي.** Instinct Organizer مشروع مفتوح المصدر ومستقل صنعه المجتمع. هو **ليس** منتجاً رسمياً من Instinct، وغير تابع له ولا مدعوم منه. ويعمل مع أي مساعد ذكي.
+> **مشروع مجتمعي.** Smart Assistant Organizer مشروع مفتوح المصدر ومستقل صنعه المجتمع. هو **ليس** منتجاً رسمياً من Instinct، وغير تابع له ولا مدعوم منه. ويعمل مع أي مساعد ذكي.
 
-# Instinct Organizer
+# Smart Assistant Organizer
 
 **مساعدك الذكي لا يضيّع مشاريعك.**
 
-المحادثة مكان سيئ لحفظ الخطط. التفاصيل تضيع تحت الرسائل، والمساعد ينسى، ولا تعرف أين وصل كل مشروع. يخرج Instinct Organizer الذاكرة من المحادثة ويضعها في مجلد ملفات Markdown بسيطة، تقرؤها أنت ومساعدك وتحدّثانها معاً.
+المحادثة مكان سيئ لحفظ الخطط. التفاصيل تضيع تحت الرسائل، والمساعد ينسى، ولا تعرف أين وصل كل مشروع. يخرج Smart Assistant Organizer الذاكرة من المحادثة ويضعها في مجلد ملفات Markdown بسيطة، تقرؤها أنت ومساعدك وتحدّثانها معاً.
+
+صُنع للاستخدام مع [Instinct](https://instinct.com): يحافظ على مشاريعك منظمة أثناء عملك مع Instinct فلا تضيع في المحادثة. ويعمل بالطريقة نفسها مع أي مساعد ذكي آخر.
 
 - **صفحة واحدة للبداية.** يعرض `STATUS.md` كل المشاريع وحالتها ومن ينتظر من والخطوة التالية.
 - **ملف لكل مشروع.** الآن، المتفق عليه، القرارات، بانتظار، الخطوة التالية. قصير ومؤرخ.
@@ -36,7 +38,7 @@
 </div>
 
 ```bash
-pipx install git+https://github.com/khdrgdo/instinct-organizer   # أو: uv tool install git+https://github.com/khdrgdo/instinct-organizer
+pipx install git+https://github.com/khdrgdo/smart-assistant-organizer   # أو: uv tool install git+https://github.com/khdrgdo/smart-assistant-organizer
 organizer init my-workspace --lang ar
 cd my-workspace
 organizer new "مشروعي الأول"
@@ -98,7 +100,7 @@ organizer new "مشروعي الأول"
 </div>
 
 ```text
-organizer init [path] [--lang en|ar] [--agents claude,gemini,copilot] [--ci]
+organizer init [path] [--lang en|ar] [--agents claude,gemini,copilot] [--ci] [--force]
 organizer new "الاسم" [--status active|waiting|idea|paused|done]
 organizer status [--write] [--html page.html]
 organizer check [--strict] [--json]
@@ -118,7 +120,9 @@ organizer guard [paths]
 
 - ضع المساحة في مستودع **خاص** أو على جهازك فقط.
 - الأداة لا تفتح اتصالاً بالشبكة ولا تتتبّع شيئاً.
-- يفحص `organizer guard` البريد والهواتف والنصوص الشبيهة بالمفاتيح والكلمات التي تضعها في `.organizer-deny.txt`. يطبع مكان ما وجده ولا يطبع النص نفسه. شغّله قبل مشاركة أي نسخة وفي CI.
+- يفحص `organizer guard` البريد وأرقام الهواتف (بصيغ `+` و`00` والمحلية التي تبدأ بـ`0`) والنصوص الشبيهة بالمفاتيح والكلمات التي تضعها في `.organizer-deny.txt`. يطبع مكان ما وجده ولا يطبع النص نفسه. شغّله قبل مشاركة أي نسخة وفي CI.
+- يفحص guard الملفات النصية حتى 2 ميغابايت لكل ملف. ما لا يستطيع فحصه — ملف أكبر، أو ملف ليس UTF-8 صالحاً كالصور — يُطبع كـ`SKIPPED <file> (<reason>)` ولا يُتخطى بصمت. الملفات المتخطاة لا تفشل الفحص؛ راجعها بنفسك قبل المشاركة.
+- الفحص مبني على أنماط: شبكة أمان وليس إثباتاً بأن الملف نظيف. القيم النائبة مثل `your-api-key-here` لا تُعلَّم، أما القيم الحقيقية الشكل فتُعلَّم حتى لو احتوت كلمات مثل "your" أو "none".
 - هذا المستودع العام فيه الأداة فقط. كل بيانات الأمثلة خيالية، وCI يفحص البيانات الشخصية مع كل تغيير.
 
 ## ما ليست عليه

@@ -10,7 +10,7 @@ from typing import List, Optional
 
 from . import __version__, workspace
 from .check import run_checks
-from .core import find_root
+from .core import find_root, write_text_atomic
 from .guard import scan
 from .status import html_page, terminal_view, write_status
 
@@ -33,45 +33,59 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version="organizer " + __version__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
+    def root_opt(s):
+        # Allow --root after the subcommand too, not only before it.
+        s.add_argument("--root", default=argparse.SUPPRESS, help="workspace folder (same as --root before the command)")
+
     s = sub.add_parser("init", help="create a new workspace")
     s.add_argument("path", nargs="?", default=".")
     s.add_argument("--lang", choices=["en", "ar"], default="en")
     s.add_argument("--agents", default="", help="comma list of pointer files to add: claude,gemini,copilot")
     s.add_argument("--ci", action="store_true", help="add a GitHub Actions workflow that runs `organizer check`")
+    s.add_argument("--force", action="store_true", help="overwrite existing pointer files (e.g. CLAUDE.md) instead of keeping them")
 
     s = sub.add_parser("new", help="add a project")
     s.add_argument("name")
     s.add_argument("--status", default="active")
+    root_opt(s)
 
     s = sub.add_parser("status", help="show the project overview")
     s.add_argument("--write", action="store_true", help="refresh the table inside STATUS.md")
     s.add_argument("--html", metavar="FILE", help="write a self-contained HTML page")
+    root_opt(s)
 
     s = sub.add_parser("check", help="lint the workspace (stale files, drift, broken decisions)")
     s.add_argument("--strict", action="store_true", help="treat warnings as errors")
     s.add_argument("--json", action="store_true")
+    root_opt(s)
 
     s = sub.add_parser("log", help="add a dated line to the conversation log")
     s.add_argument("text")
     s.add_argument("--project", "-p")
+    root_opt(s)
 
     s = sub.add_parser("decide", help="record a decision in a project")
     s.add_argument("project")
     s.add_argument("text")
     s.add_argument("--supersedes", type=int, metavar="N", help="the earlier decision number this replaces")
+    root_opt(s)
 
     s = sub.add_parser("touch", help="confirm a project is still accurate (sets updated to today)")
     s.add_argument("project")
+    root_opt(s)
 
     s = sub.add_parser("mark", help="change a project's status")
     s.add_argument("project")
     s.add_argument("status")
+    root_opt(s)
 
     s = sub.add_parser("archive", help="move a finished project to archive/")
     s.add_argument("project")
+    root_opt(s)
 
     s = sub.add_parser("guard", help="scan for personal data and secrets (safe to run in CI)")
     s.add_argument("paths", nargs="*", help="files or folders (default: the whole workspace or the current folder)")
+    root_opt(s)
     return p
 
 
@@ -97,10 +111,12 @@ def main(argv: Optional[List[str]] = None) -> int:
 def _run(args) -> int:
     if args.cmd == "init":
         agents = [a.strip() for a in args.agents.split(",") if a.strip()]
-        created = workspace.init(Path(args.path), args.lang, agents, args.ci)
+        created = workspace.init(Path(args.path), args.lang, agents, args.ci, force=args.force)
         print("Created a workspace in %s" % Path(args.path).resolve())
         for c in created:
             print("  " + c)
+        for skipped in created.skipped:
+            print("  kept existing %s (not overwritten; use --force to replace it)" % skipped)
         print("\nNext: `organizer new \"My first project\"`, then tell your assistant to read AGENTS.md.")
         print("Keep this folder in a PRIVATE repository. It holds your real plans.")
         return 0
@@ -110,13 +126,18 @@ def _run(args) -> int:
         if args.root:
             root = Path(args.root).resolve()
         targets = [Path(p).resolve() for p in args.paths] or None
-        findings = scan(root, targets)
-        for f in findings:
+        report = scan(root, targets)
+        for f in report:
             print("%s:%d: %s" % (f.path, f.line, f.kind))
-        if findings:
-            print("\n%d finding(s). Matched text is not printed. Fix them, or add `organizer-guard: ignore` to a line that is safe." % len(findings))
+        for skipped in report.skipped:
+            print("SKIPPED %s (%s)" % (skipped.path, skipped.reason))
+        if report:
+            print("\n%d finding(s). Matched text is not printed. Fix them, or add `organizer-guard: ignore` to a line that is safe." % len(report))
             return 1
-        print("guard: clean")
+        if report.skipped:
+            print("\nguard: no findings, but %d file(s) were not scanned (see SKIPPED above)." % len(report.skipped))
+        else:
+            print("guard: clean")
         return 0
 
     root = _root(args)
@@ -128,7 +149,7 @@ def _run(args) -> int:
             changed = write_status(root)
             print("STATUS.md updated" if changed else "STATUS.md already current")
         if args.html:
-            Path(args.html).write_text(html_page(root), encoding="utf-8")
+            write_text_atomic(Path(args.html), html_page(root))
             print("Wrote %s" % args.html)
         if not args.write and not args.html:
             print(terminal_view(root))

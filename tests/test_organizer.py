@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from instinct_organizer import core, guard, workspace
-from instinct_organizer.check import run_checks
-from instinct_organizer.cli import main
-from instinct_organizer.status import generated_block, status_is_current, write_status
+from smart_assistant_organizer import core, guard, workspace
+from smart_assistant_organizer.check import run_checks
+from smart_assistant_organizer.cli import main
+from smart_assistant_organizer.status import generated_block, status_is_current, write_status
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -296,10 +296,183 @@ class ExampleTests(unittest.TestCase):
             os.environ.pop("ORGANIZER_TODAY", None)
 
 
+class InitPointerTests(unittest.TestCase):
+    """init --agents must not silently overwrite existing pointer files."""
+
+    def make_target(self, d):
+        target = Path(d) / "ws"
+        target.mkdir()
+        (target / "CLAUDE.md").write_text("my own rules\n", encoding="utf-8")
+        return target
+
+    def test_existing_pointer_is_kept_and_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = self.make_target(d)
+            result = workspace.init(target, "en", ["claude"])
+            self.assertEqual((target / "CLAUDE.md").read_text(encoding="utf-8"), "my own rules\n")
+            self.assertEqual(result.skipped, ["CLAUDE.md"])
+            self.assertNotIn("CLAUDE.md", list(result))
+
+    def test_force_overwrites_the_pointer(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = self.make_target(d)
+            result = workspace.init(target, "en", ["claude"], force=True)
+            self.assertEqual(result.skipped, [])
+            self.assertIn("CLAUDE.md", list(result))
+            self.assertIn("AGENTS.md", (target / "CLAUDE.md").read_text(encoding="utf-8"))
+
+
+class BomTests(Base):
+    def test_utf8_bom_is_tolerated_everywhere(self):
+        workspace.new_project(self.root, "A")
+        path = self.root / "projects" / "a.md"
+        path.write_text("\ufeff" + path.read_text(encoding="utf-8"), encoding="utf-8")
+        cfg = self.root / ".organizer.toml"
+        cfg.write_text("\ufeff" + cfg.read_text(encoding="utf-8"), encoding="utf-8")
+        tpl = self.root / "projects" / "_TEMPLATE.md"
+        tpl.write_text("\ufeff" + tpl.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual([m for lvl, _, m in self.levels() if lvl == "error"], [])
+        self.assertEqual(core.load_config(self.root)["language"], "en")
+        new = workspace.new_project(self.root, "B")
+        self.assertTrue(new.read_text(encoding="utf-8").startswith("---"))
+
+
+class GuardSkipTests(unittest.TestCase):
+    def test_skipped_files_are_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "big.txt").write_bytes(b"a" * (guard.MAX_BYTES + 1))
+            (root / "img.bin").write_bytes(b"\xff\xd8\xff\xe0not-text")
+            (root / "ok.md").write_text("hello\n", encoding="utf-8")
+            report = guard.scan(root)
+            self.assertEqual(list(report), [])
+            skipped = {s.path: s.reason for s in report.skipped}
+            self.assertIn("larger than", skipped["big.txt"])
+            self.assertIn("UTF-8", skipped["img.bin"])
+            self.assertNotIn("ok.md", skipped)
+
+    def test_words_inside_a_value_do_not_hide_a_secret(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "n.md").write_text('password = "nonetheless-x9q7"\ntoken = "yourcat99"\n', encoding="utf-8")  # organizer-guard: ignore
+            kinds = [f.kind for f in guard.scan(root)]
+        self.assertIn("hard-coded password", kinds)
+        self.assertIn("hard-coded token", kinds)
+
+    def test_true_placeholders_still_pass(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "n.md").write_text('api_key = "your-api-key-here"\ntoken = "null-value-here"\n', encoding="utf-8")
+            self.assertEqual(list(guard.scan(root)), [])
+
+
+class GuardPhoneTests(unittest.TestCase):
+    def scan_kinds(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "note.md").write_text(text, encoding="utf-8")
+            return [f.kind for f in guard.scan(root)]
+
+    def test_local_zero_phone_is_flagged(self):
+        self.assertIn("phone number", self.scan_kinds("call 0915987321 now\n"))  # organizer-guard: ignore
+
+    def test_00_prefix_phone_is_flagged(self):
+        self.assertIn("phone number", self.scan_kinds("call 00249599887766 now\n"))  # organizer-guard: ignore
+
+    def test_fictional_and_non_phones_pass(self):
+        self.assertNotIn("phone number", self.scan_kinds("seq 0912345678\n"))
+        self.assertNotIn("phone number", self.scan_kinds("date 2026-03-20, pi 0.1234567, v0.1.28\n"))
+
+
+class CorruptFileTests(Base):
+    def test_one_corrupt_project_does_not_crash_check(self):
+        workspace.new_project(self.root, "A")
+        path = self.root / "projects" / "a.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("## Next step\n", "## Next step\nDo the thing\n"), encoding="utf-8")
+        (self.root / "projects" / "bad.md").write_bytes(b"\xff\xfe invalid \x80")
+        errors = [(w, m) for lvl, w, m in self.levels() if lvl == "error"]
+        self.assertTrue(any(w == "projects/bad.md" and "UTF-8" in m for w, m in errors), errors)
+        self.assertTrue(any("out of date" in m for _, m in errors), errors)
+        self.assertEqual(main(["--root", str(self.root), "check"]), 1)
+
+
+class DecisionFormatTests(Base):
+    def test_decision_line_with_bad_date_warns(self):
+        workspace.new_project(self.root, "A")
+        path = self.root / "projects" / "a.md"
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            "## Decisions\n", "## Decisions\n- D1 2026-1-2: bad date\n- D2 2026-01-02: fine\n"), encoding="utf-8")
+        warns = [m for lvl, _, m in self.levels() if lvl == "warn"]
+        self.assertTrue(any("decision line 1" in m and "ignored" in m for m in warns), warns)
+        self.assertEqual([d.num for d in core.read_project(path).decisions()], [2])
+
+
+class ConfigParsingTests(Base):
+    def test_new_with_unsupported_language_fails_cleanly(self):
+        (self.root / "projects" / "_TEMPLATE.md").unlink()
+        cfg = self.root / ".organizer.toml"
+        cfg.write_text(cfg.read_text(encoding="utf-8").replace('language = "en"', 'language = "fr"'), encoding="utf-8")
+        with self.assertRaises(workspace.OrganizerError) as ctx:
+            workspace.new_project(self.root, "A")
+        self.assertIn("language", str(ctx.exception))
+
+    def test_trailing_comment_in_config_is_stripped(self):
+        (self.root / ".organizer.toml").write_text('language = "en"\nstale_days = 30  # a month\n', encoding="utf-8")
+        loaded = core.load_config(self.root)
+        self.assertEqual(loaded["stale_days"], "30")
+        self.assertEqual(core.cfg_int(loaded, "stale_days"), 30)
+
+
+class HtmlCommentTests(Base):
+    def test_multiline_comment_does_not_leak_into_status(self):
+        workspace.new_project(self.root, "A")
+        path = self.root / "projects" / "a.md"
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            "## Next step\n", "## Next step\n<!--\nold plan, do not show\n-->\nCall the council\n"), encoding="utf-8")
+        block = generated_block(self.root)
+        self.assertIn("Call the council", block)
+        self.assertNotIn("old plan", block)
+        self.assertEqual(core.read_project(path).next_step(), "Call the council")
+
+
+class RootFlagTests(Base):
+    def test_root_flag_works_before_and_after_the_subcommand(self):
+        before = main(["--root", str(self.root), "check"])
+        after = main(["check", "--root", str(self.root)])
+        self.assertEqual(before, after)
+        self.assertIn(after, (0, 1))
+
+
+class AtomicWriteTests(unittest.TestCase):
+    def test_failed_write_leaves_the_original_untouched(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "f.md"
+            core.write_text_atomic(path, "original\n")
+            real_replace = os.replace
+            os.replace = lambda *_: (_ for _ in ()).throw(OSError("simulated crash"))
+            try:
+                with self.assertRaises(OSError):
+                    core.write_text_atomic(path, "broken\n")
+            finally:
+                os.replace = real_replace
+            self.assertEqual(path.read_text(encoding="utf-8"), "original\n")
+            self.assertEqual(list(Path(d).glob("*.tmp")), [])
+
+
+class WindowsNameTests(Base):
+    def test_reserved_names_get_a_safe_slug(self):
+        self.assertEqual(core.slugify("CON"), "con-project")
+        self.assertEqual(core.slugify("aux"), "aux-project")
+        self.assertEqual(core.slugify("Com1"), "com1-project")
+        self.assertEqual(core.slugify("console"), "console")
+        workspace.new_project(self.root, "NUL")
+        self.assertTrue((self.root / "projects" / "nul-project.md").is_file())
+
+
 class PackagingTests(unittest.TestCase):
     def test_module_entry_point_runs(self):
         env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
-        out = subprocess.run([sys.executable, "-m", "instinct_organizer", "--version"], capture_output=True, text=True, env=env)
+        out = subprocess.run([sys.executable, "-m", "smart_assistant_organizer", "--version"], capture_output=True, text=True, env=env)
         self.assertEqual(out.returncode, 0)
         self.assertIn("organizer", out.stdout)
 

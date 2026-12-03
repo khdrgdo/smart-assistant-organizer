@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import os
 import re
+import tempfile
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 STATUSES = ("idea", "active", "waiting", "paused", "done")
 LIVE_STATUSES = ("active", "waiting")
@@ -42,6 +43,26 @@ START_MARK = "<!-- organizer:start -->"
 END_MARK = "<!-- organizer:end -->"
 
 
+def read_text(path: Path) -> str:
+    """Read a workspace file as UTF-8, tolerating a leading byte-order mark (BOM)."""
+    return path.read_text(encoding="utf-8-sig")
+
+
+def write_text_atomic(path: Path, text: str) -> None:
+    """Write through a temporary file plus rename, so no reader can see a half-written file."""
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def today() -> date:
     """Today's date. ORGANIZER_TODAY (YYYY-MM-DD) overrides it, for tests and demos."""
     override = os.environ.get("ORGANIZER_TODAY")
@@ -57,17 +78,28 @@ def parse_date(value: str) -> Optional[date]:
         return None
 
 
+def _config_value(val: str) -> str:
+    """Parse one `.organizer.toml` value: strip quotes, and strip a trailing
+    `# comment` after an unquoted value (`stale_days = 14  # two weeks`)."""
+    if val[:1] in ('"', "'"):
+        quote = val[0]
+        end = val.find(quote, 1)
+        return val[1:end] if end > 0 else val.strip(quote)
+    return re.sub(r"\s+#.*$", "", val).strip()
+
+
 def load_config(root: Path) -> Dict[str, str]:
-    """Read the flat `key = value` file .organizer.toml. Unknown keys are kept."""
+    """Read the flat `key = value` file .organizer.toml. Unknown keys are kept.
+    A UTF-8 BOM is tolerated so it cannot corrupt the first line."""
     cfg = dict(DEFAULT_CONFIG)
     path = root / ".organizer.toml"
     if path.is_file():
-        for raw in path.read_text(encoding="utf-8").splitlines():
+        for raw in read_text(path).splitlines():
             line = raw.strip()
             if not line or line.startswith("#") or "=" not in line:
                 continue
             key, _, val = line.partition("=")
-            cfg[key.strip()] = val.strip().strip('"').strip("'")
+            cfg[key.strip()] = _config_value(val.strip())
     return cfg
 
 
@@ -79,7 +111,10 @@ def cfg_int(cfg: Dict[str, str], key: str) -> int:
 
 
 def split_frontmatter(text: str):
-    """Return (meta dict, body, error). Frontmatter is a flat `key: value` block."""
+    """Return (meta dict, body, error). Frontmatter is a flat `key: value` block.
+    A leading UTF-8 BOM is ignored."""
+    if text.startswith("\ufeff"):
+        text = text[1:]
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         return {}, text, "missing frontmatter (the file must start with ---)"
@@ -207,9 +242,20 @@ class Project:
         return items
 
     def _first_line(self, key: str) -> str:
+        # Skip blank lines and HTML comments, including every line of a
+        # multi-line comment, so comment text cannot leak into the status table.
+        in_comment = False
         for line in self.sections.get(key, []):
             s = line.strip()
-            if s and not s.startswith("<!--"):
+            if in_comment:
+                if "-->" in s:
+                    in_comment = False
+                continue
+            if s.startswith("<!--"):
+                if "-->" not in s[len("<!--"):]:
+                    in_comment = True
+                continue
+            if s:
                 return re.sub(r"^[-*]\s*", "", s)
         return ""
 
@@ -221,7 +267,15 @@ class Project:
 
 
 def read_project(path: Path) -> Project:
-    text = path.read_text(encoding="utf-8")
+    """Parse one project file. An unreadable file (not UTF-8, permissions) becomes a
+    Project whose frontmatter_error explains the problem, so one corrupt file does
+    not stop a whole `check` run."""
+    try:
+        text = read_text(path)
+    except UnicodeDecodeError:
+        return Project(path, path.stem, {}, "", "file is not valid UTF-8", 0)
+    except OSError as e:
+        return Project(path, path.stem, {}, "", "could not read the file: %s" % (e.strerror or e), 0)
     meta, body, err = split_frontmatter(text)
     return Project(
         path=path,
@@ -250,14 +304,26 @@ def list_projects(root: Path) -> List[Project]:
     return [read_project(p) for p in sorted(folder.glob("*.md")) if not p.name.startswith("_")]
 
 
+# File names Windows refuses, even with an extension (con.md, aux.md, ...).
+WINDOWS_RESERVED = (
+    {"con", "prn", "aux", "nul"}
+    | {"com%d" % i for i in range(1, 10)}
+    | {"lpt%d" % i for i in range(1, 10)}
+)
+
+
 def slugify(name: str) -> str:
     """File-name slug. Keeps letters and digits of any script, and combining marks
-    (Arabic diacritics such as the shadda), so non-Latin titles stay readable."""
+    (Arabic diacritics such as the shadda), so non-Latin titles stay readable.
+    Windows-reserved names get a suffix so the file works everywhere."""
     out = []
     for ch in unicodedata.normalize("NFC", name.strip().lower()):
         if ch.isalnum() or unicodedata.category(ch).startswith("M") or ch == "_":
             out.append(ch)
         else:
             out.append("-")
-    s = re.sub(r"-+", "-", "".join(out)).strip("-_")
-    return s or "project"
+    s = re.sub(r"-+", "-", "".join(out)).strip("_-")
+    s = s or "project"
+    if s in WINDOWS_RESERVED:
+        s += "-project"
+    return s

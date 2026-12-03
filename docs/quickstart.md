@@ -5,12 +5,12 @@ Five minutes, one project. You need Python 3.9 or newer.
 ## 1. Install
 
 ```bash
-pipx install git+https://github.com/khdrgdo/instinct-organizer
+pipx install git+https://github.com/khdrgdo/smart-assistant-organizer
 ```
 
-`uv tool install git+https://github.com/khdrgdo/instinct-organizer` works too. Check with `organizer --version`.
+`uv tool install git+https://github.com/khdrgdo/smart-assistant-organizer` works too. Check with `organizer --version`.
 
-You can also run it without installing: `uvx --from git+https://github.com/khdrgdo/instinct-organizer organizer init my-workspace`.
+You can also run it without installing: `uvx --from git+https://github.com/khdrgdo/smart-assistant-organizer organizer init my-workspace`.
 
 ## 2. Create your workspace
 

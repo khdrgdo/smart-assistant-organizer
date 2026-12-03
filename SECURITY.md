@@ -2,7 +2,7 @@
 
 ## Scope
 
-Instinct Organizer runs locally, makes no network calls, and handles Markdown files. Relevant problems include: a way for the tool to read or write outside the workspace, a way `organizer guard` can print the text it matched, or personal data or a secret found in this repository.
+Smart Assistant Organizer runs locally, makes no network calls, and handles Markdown files. Relevant problems include: a way for the tool to read or write outside the workspace, a way `organizer guard` can print the text it matched, or personal data or a secret found in this repository.
 
 ## Reporting
 

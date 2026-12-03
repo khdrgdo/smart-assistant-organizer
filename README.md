@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Instinct Organizer: your AI assistant never loses your projects" width="100%">
+  <img src="assets/banner.svg" alt="Smart Assistant Organizer: your AI assistant never loses your projects" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/khdrgdo/instinct-organizer/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/khdrgdo/instinct-organizer/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/khdrgdo/smart-assistant-organizer/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/khdrgdo/smart-assistant-organizer/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-blue.svg">
   <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen.svg">
@@ -12,13 +12,15 @@
 
 <p align="center"><b>English</b> · <a href="README.ar.md">العربية</a></p>
 
-> **Community project.** Instinct Organizer is an independent, open-source project made by the community. It is **not** an official Instinct product and is not affiliated with or endorsed by Instinct. It works with any AI assistant.
+> **Community project.** Smart Assistant Organizer is an independent, open-source project made by the community. It is **not** an official Instinct product and is not affiliated with or endorsed by Instinct. It works with any AI assistant.
 
-# Instinct Organizer
+# Smart Assistant Organizer
 
 **Your AI assistant never loses your projects.**
 
-Chat is a bad place to keep plans. Details scroll away, the assistant forgets, and you can no longer tell where a project stands. Instinct Organizer moves the memory out of the chat and into a folder of plain Markdown files that you and your assistant both read and update.
+Chat is a bad place to keep plans. Details scroll away, the assistant forgets, and you can no longer tell where a project stands. Smart Assistant Organizer moves the memory out of the chat and into a folder of plain Markdown files that you and your assistant both read and update.
+
+Made for use with [Instinct](https://instinct.com): it keeps your projects organized while you work with Instinct, so they do not get lost in the chat. It works just as well with any other AI assistant.
 
 - **One page to start from.** `STATUS.md` lists every project, its state, who is waiting on whom, and the next step.
 - **One file per project.** Now, Agreed, Decisions, Waiting, Next step. Short and dated.
@@ -36,7 +38,7 @@ Chat is a bad place to keep plans. Details scroll away, the assistant forgets, a
 You need Python 3.9 or newer. There is nothing else to install.
 
 ```bash
-pipx install git+https://github.com/khdrgdo/instinct-organizer   # or: uv tool install git+https://github.com/khdrgdo/instinct-organizer
+pipx install git+https://github.com/khdrgdo/smart-assistant-organizer   # or: uv tool install git+https://github.com/khdrgdo/smart-assistant-organizer
 organizer init my-workspace            # add --lang ar for Arabic
 cd my-workspace
 organizer new "My first project"
@@ -104,7 +106,7 @@ See the whole thing filled in: [`examples/workspace-en`](examples/workspace-en) 
 
 File-based assistant memory has well-documented failure modes. We read the complaints and designed around them. Details and sources are in [docs/why.md](docs/why.md).
 
-| Known problem | What Instinct Organizer does |
+| Known problem | What Smart Assistant Organizer does |
 |---|---|
 | The assistant re-reads every memory file each time, so tokens and cost grow | A one-page index (`STATUS.md`). Project files are opened only when needed. Line budgets are checked. |
 | Files go stale and quietly mislead | Every project has `updated` and `review_days`. `organizer check` flags stale ones. |
@@ -117,7 +119,7 @@ File-based assistant memory has well-documented failure modes. We read the compl
 ## Commands
 
 ```text
-organizer init [path] [--lang en|ar] [--agents claude,gemini,copilot] [--ci]
+organizer init [path] [--lang en|ar] [--agents claude,gemini,copilot] [--ci] [--force]
 organizer new "Name" [--status active|waiting|idea|paused|done]
 organizer status [--write] [--html page.html]
 organizer check [--strict] [--json]
@@ -135,7 +137,9 @@ Your workspace holds real plans, so treat it like a private notebook.
 
 - Keep the workspace in a **private** repository, or only on disk.
 - The tool never opens a network connection and has no telemetry.
-- `organizer guard` scans for emails, phone numbers, secret-shaped strings, and words you list in `.organizer-deny.txt`. It prints where it found something, never the text. Run it before sharing any copy, and in CI.
+- `organizer guard` scans for emails, phone numbers (`+`, `00`, and local `0...` forms), secret-shaped strings, and words you list in `.organizer-deny.txt`. It prints where it found something, never the text. Run it before sharing any copy, and in CI.
+- Guard scans text files up to 2 MB each. Anything it cannot scan — a larger file, or one that is not valid UTF-8 such as an image — is printed as `SKIPPED <file> (<reason>)`, never passed over silently. Skipped files do not fail the run; check them yourself before sharing.
+- Guard is pattern-based: a safety net, not proof a file is clean. Placeholder values such as `your-api-key-here` are not flagged; real-looking values are, even when they happen to contain words like "your" or "none".
 - This public repository holds the tool only. All example data is fictional, and CI scans for personal data on every change.
 
 More in [docs/privacy.md](docs/privacy.md).

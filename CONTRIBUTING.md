@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping. Instinct Organizer is a small community project and it stays small on purpose. Good contributions make it clearer, safer, or easier to adopt.
+Thank you for helping. Smart Assistant Organizer is a small community project and it stays small on purpose. Good contributions make it clearer, safer, or easier to adopt.
 
 ## Ground rules
 
@@ -12,8 +12,8 @@ Thank you for helping. Instinct Organizer is a small community project and it st
 ## Set up
 
 ```bash
-git clone https://github.com/khdrgdo/instinct-organizer
-cd instinct-organizer
+git clone https://github.com/khdrgdo/smart-assistant-organizer
+cd smart-assistant-organizer
 python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -e .
 python -m unittest discover -s tests
@@ -34,7 +34,7 @@ Python 3.9 is the minimum supported version, so avoid newer syntax (`match`, `X 
 ## Documentation and translations
 
 - Docs are Markdown in `docs/`. Keep sentences short and concrete.
-- To add a language, add a folder under `src/instinct_organizer/templates/<code>/` (copy `en/`), add the section heading aliases in `core.py` and the labels in `status.py`, add tests, and add a `README.<code>.md`. Right-to-left languages also need `dir="rtl"` handling like Arabic.
+- To add a language, add a folder under `src/smart_assistant_organizer/templates/<code>/` (copy `en/`), add the section heading aliases in `core.py` and the labels in `status.py`, add tests, and add a `README.<code>.md`. Right-to-left languages also need `dir="rtl"` handling like Arabic.
 
 ## Examples
 

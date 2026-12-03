@@ -1,7 +1,7 @@
 # My project workspace
 
 Plain Markdown notes that my AI assistant and I both read and update. Made with
-[Instinct Organizer](https://github.com/khdrgdo/instinct-organizer), a community project.
+[Smart Assistant Organizer](https://github.com/khdrgdo/smart-assistant-organizer), a community project.
 
 - `STATUS.md`: one page, all projects. Start here.
 - `projects/`: one file per project (state, agreed, decisions, waiting, next step).

@@ -5,10 +5,10 @@
 ## 1. التثبيت
 
 ```bash
-pipx install git+https://github.com/khdrgdo/instinct-organizer
+pipx install git+https://github.com/khdrgdo/smart-assistant-organizer
 ```
 
-يعمل `uv tool install git+https://github.com/khdrgdo/instinct-organizer` أيضاً. تأكد بالأمر `organizer --version`.
+يعمل `uv tool install git+https://github.com/khdrgdo/smart-assistant-organizer` أيضاً. تأكد بالأمر `organizer --version`.
 
 ## 2. أنشئ مساحة عملك
 

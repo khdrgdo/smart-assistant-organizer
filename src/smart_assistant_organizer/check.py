@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List
 
 from .core import (
+    DECISION_RE,
     STATUSES,
     cfg_int,
     list_projects,
     load_config,
+    read_text,
     today,
 )
 from .status import is_stale, status_is_current
@@ -37,7 +40,7 @@ def run_checks(root: Path) -> List[Issue]:
     if not agents.is_file():
         err("AGENTS.md", "missing. The assistant has no instructions to follow.")
     else:
-        n = len(agents.read_text(encoding="utf-8").splitlines())
+        n = len(read_text(agents).splitlines())
         if n > cfg_int(cfg, "max_agents_lines"):
             warn("AGENTS.md", "%d lines (budget %d). Long instruction files get skimmed." % (n, cfg_int(cfg, "max_agents_lines")))
 
@@ -45,7 +48,7 @@ def run_checks(root: Path) -> List[Issue]:
     if not status.is_file():
         err("STATUS.md", "missing. Run `organizer status --write`.")
     else:
-        n = len(status.read_text(encoding="utf-8").splitlines())
+        n = len(read_text(status).splitlines())
         if n > cfg_int(cfg, "max_status_lines"):
             warn("STATUS.md", "%d lines (budget %d). Keep the index to one page." % (n, cfg_int(cfg, "max_status_lines")))
         if not status_is_current(root):
@@ -77,6 +80,13 @@ def run_checks(root: Path) -> List[Issue]:
                 warn(where, "`## %s` is empty. Fill it in so the assistant knows where things stand." % label)
         if p.line_count > max_lines:
             warn(where, "%d lines (budget %d). Move old detail to archive/." % (p.line_count, max_lines))
+
+        # A line that looks like a decision but does not parse (bad date such as
+        # 2026-1-2, missing colon) must warn, not vanish silently.
+        for idx, line in enumerate(p.sections.get("decisions", [])):
+            s = line.strip()
+            if s and re.match(r"^-\s*(?:~~\s*)?D\d+\b", s) and not DECISION_RE.match(s):
+                warn(where, "decision line %d is ignored: it does not match `- D<number> YYYY-MM-DD: text` (check the date)" % (idx + 1))
 
         decisions = p.decisions()
         seen = {}

@@ -1,7 +1,7 @@
 # مساحة مشاريعي
 
 ملفات Markdown بسيطة يقرؤها ويحدّثها مساعدي الذكي وأنا معاً. أُنشئت بأداة
-[Instinct Organizer](https://github.com/khdrgdo/instinct-organizer)، وهي مشروع مجتمعي.
+[Smart Assistant Organizer](https://github.com/khdrgdo/smart-assistant-organizer)، وهي مشروع مجتمعي.
 
 - `STATUS.md`: صفحة واحدة لكل المشاريع. ابدأ منها.
 - `projects/`: ملف لكل مشروع (الحالة، المتفق عليه، القرارات، الانتظار، الخطوة التالية).

@@ -1,4 +1,4 @@
-# Instinct Organizer settings. Flat `key = value` lines.
+# Smart Assistant Organizer settings. Flat `key = value` lines.
 language = "ar"
 stale_days = 14
 max_project_lines = 150

@@ -3,8 +3,8 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "instinct-organizer"
-version = "0.1.0"
+name = "smart-assistant-organizer"
+version = "0.1.1"
 description = "Plain-Markdown project memory for you and your AI assistant. Zero dependencies, nothing leaves your machine."
 readme = "README.md"
 license = { text = "MIT" }
@@ -17,14 +17,14 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/khdrgdo/instinct-organizer"
-Issues = "https://github.com/khdrgdo/instinct-organizer/issues"
+Homepage = "https://github.com/khdrgdo/smart-assistant-organizer"
+Issues = "https://github.com/khdrgdo/smart-assistant-organizer/issues"
 
 [project.scripts]
-organizer = "instinct_organizer.cli:main"
+organizer = "smart_assistant_organizer.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-instinct_organizer = ["templates/**/*", "templates/*"]
+smart_assistant_organizer = ["templates/**/*", "templates/*"]

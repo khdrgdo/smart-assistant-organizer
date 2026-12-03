@@ -14,7 +14,9 @@ from .core import (
     cfg_int,
     list_projects,
     load_config,
+    read_text,
     today,
+    write_text_atomic,
 )
 
 ORDER = {"active": 0, "waiting": 1, "idea": 2, "paused": 3, "done": 4}
@@ -109,7 +111,7 @@ def write_status(root: Path) -> bool:
     path = root / "STATUS.md"
     block = generated_block(root)
     if path.is_file():
-        text = path.read_text(encoding="utf-8")
+        text = read_text(path)
     else:
         text = "# Status\n\n" + START_MARK + "\n" + END_MARK + "\n"
     if START_MARK in text and END_MARK in text:
@@ -120,7 +122,7 @@ def write_status(root: Path) -> bool:
         new = text.rstrip("\n") + "\n\n" + block + "\n"
     if new == text:
         return False
-    path.write_text(new, encoding="utf-8")
+    write_text_atomic(path, new)
     return True
 
 
@@ -128,7 +130,7 @@ def status_is_current(root: Path) -> bool:
     path = root / "STATUS.md"
     if not path.is_file():
         return False
-    text = path.read_text(encoding="utf-8")
+    text = read_text(path)
     if START_MARK not in text or END_MARK not in text:
         return False
     cur = text[text.index(START_MARK) : text.index(END_MARK) + len(END_MARK)]
