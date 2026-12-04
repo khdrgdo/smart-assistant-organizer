@@ -8,6 +8,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `organizer status --html` now writes a dashboard: a stat-card strip (total, active, waiting, stale, done), the project cards as section 01, and a review timeline (section 02) listing each live project's next review date, with overdue reviews flagged. Works in English and Arabic, no JavaScript, no network.
 
 ### Added
+- `organizer mcp`: a small MCP server on stdio (standard library only). MCP-capable assistants get tools for status, check, budget, guard, log, decide, touch and new project, limited to the workspace it starts in. It speaks the `initialize` handshake of MCP revisions up to 2025-11-25; the newer stateless revision is not implemented yet.
+- Project names can be shortened: `organizer touch web` finds `website-redesign` when only one project matches (exact name first, then prefix, then substring). Several matches are an error that lists them.
+- Terminal messages follow `language` in `.organizer.toml`: workspaces set to `ar` get Arabic confirmations and errors for the project commands.
 - `organizer budget` shows how many lines and estimated tokens (characters / 4) an assistant reads every session (`AGENTS.md` and `STATUS.md`) and per project, so the cost of the memory is measurable.
 - `organizer status` shows each project's slug (the name `touch`, `mark`, `decide` and `archive` ask for) and marks cut titles with an ellipsis.
 - `INSTALL_FOR_AGENTS.md`: instructions an assistant can follow to set the tool up itself.
