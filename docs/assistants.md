@@ -22,6 +22,16 @@ This creates `CLAUDE.md`, `GEMINI.md` and a Copilot instructions file. Each one 
 
 Which tool reads which file name changes over time. Check your tool's own documentation if the assistant does not pick the file up, and fall back to the sentence above, which always works.
 
+## Claude Code: re-inject the status after a restart or compaction
+
+Claude Code can run a command when a session starts or after its context is compacted, and it adds the command's output to the assistant's context. `organizer hook claude` prints the config for that:
+
+```bash
+organizer hook claude
+```
+
+Copy the JSON into `.claude/settings.json` in the folder where you start Claude Code (or merge its `SessionStart` entry into your existing `hooks`). It runs `organizer status`, so `organizer` must be on your `PATH` and the folder must be, or sit inside, your workspace. The format follows Claude Code's hooks guide (https://code.claude.com/docs/en/hooks-guide, section "Re-inject context after compaction"). The tool does not write the file for you.
+
 ## Check that it works
 
 1. Ask: "Where did we stop on `<project>`?" The assistant should open `STATUS.md` and then the project file, and answer from them.
