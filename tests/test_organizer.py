@@ -433,6 +433,17 @@ class McpTests(Base):
         self.assertEqual(lines[1]["result"], {})
 
 
+class InitStarLineTests(Base):
+    def test_init_prints_star_line_in_both_languages(self):
+        import io
+        from contextlib import redirect_stdout
+        for lang, needle in (("en", "star on GitHub"), ("ar", "نجمة")):
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                main(["init", str(self.root / lang), "--lang", lang])
+            self.assertIn(needle, buf.getvalue())
+
+
 class ExampleTests(unittest.TestCase):
     """The shipped examples must stay valid and free of personal data."""
 
