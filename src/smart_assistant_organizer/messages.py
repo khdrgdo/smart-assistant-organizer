@@ -16,6 +16,7 @@ MESSAGES = {
         "no_project": "no project %r (projects: %s)",
         "ambiguous": "%r matches several projects: %s. Type more of the name.",
         "none_yet": "none yet",
+        "star": "If this helps you, a star on GitHub helps others find it: https://github.com/khdrgdo/smart-assistant-organizer",
     },
     "ar": {
         "created": "تم إنشاء %s",
@@ -30,6 +31,7 @@ MESSAGES = {
         "no_project": "لا يوجد مشروع %r (المشاريع: %s)",
         "ambiguous": "%r يطابق أكثر من مشروع: %s. اكتب جزءاً أطول من الاسم.",
         "none_yet": "لا يوجد بعد",
+        "star": "إن أفادتك الأداة، نجمة على GitHub تساعد غيرك على إيجادها: https://github.com/khdrgdo/smart-assistant-organizer",
     },
 }
 
