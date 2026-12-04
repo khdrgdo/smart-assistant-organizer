@@ -457,6 +457,15 @@ class InitStarLineTests(Base):
         self.assertIn("توكن", buf.getvalue())
         self.assertNotIn("Every session", buf.getvalue())
 
+    def test_new_project_has_tried_and_rejected_section(self):
+        for lang, heading in (("en", "## Tried and rejected"), ("ar", "## جُرّب واستُبعد")):
+            ws = self.root / ("rej-" + lang)
+            main(["init", str(ws), "--lang", lang])
+            main(["--root", str(ws), "new", "Demo"])
+            text = (ws / "projects" / "demo.md").read_text(encoding="utf-8")
+            self.assertIn(heading, text)
+            self.assertEqual(main(["--root", str(ws), "doctor"]), 0)
+
 
 class DoctorTests(CliTests):
     def test_healthy_workspace(self):
