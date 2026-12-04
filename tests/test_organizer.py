@@ -443,6 +443,20 @@ class InitStarLineTests(Base):
                 main(["init", str(self.root / lang), "--lang", lang])
             self.assertIn(needle, buf.getvalue())
 
+    def test_init_and_budget_are_arabic_when_lang_is_ar(self):
+        import io
+        from contextlib import redirect_stdout
+        ws = self.root / "arws"
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            main(["init", str(ws), "--lang", "ar"])
+        self.assertIn("تم إنشاء مساحة العمل", buf.getvalue())
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            main(["--root", str(ws), "budget"])
+        self.assertIn("توكن", buf.getvalue())
+        self.assertNotIn("Every session", buf.getvalue())
+
 
 class DoctorTests(CliTests):
     def test_healthy_workspace(self):
