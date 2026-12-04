@@ -104,6 +104,10 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("mcp", help="run an MCP server on stdio so MCP-capable assistants can use this workspace")
     root_opt(s)
 
+    s = sub.add_parser("doctor", help="one health report: check + guard + context budget (exit 1 when unhealthy)")
+    s.add_argument("--strict", action="store_true", help="treat check warnings as failures")
+    root_opt(s)
+
     s = sub.add_parser("guard", help="scan for personal data and secrets (safe to run in CI)")
     s.add_argument("paths", nargs="*", help="files or folders (default: the whole workspace or the current folder)")
     root_opt(s)
@@ -172,6 +176,11 @@ def _run(args) -> int:
     if args.cmd == "mcp":
         from .mcp import serve
         return serve(root)
+    if args.cmd == "doctor":
+        from .doctor import diagnose, render
+        healthy, details = diagnose(root, args.strict)
+        print(render(details, healthy))
+        return 0 if healthy else 1
     if args.cmd == "new":
         path = workspace.new_project(root, args.name, args.status)
         print(msg(_lang(root), "created", str(path.relative_to(root))))
