@@ -143,13 +143,13 @@ def _run(args) -> int:
     if args.cmd == "init":
         agents = [a.strip() for a in args.agents.split(",") if a.strip()]
         created = workspace.init(Path(args.path), args.lang, agents, args.ci, force=args.force)
-        print("Created a workspace in %s" % Path(args.path).resolve())
+        print(msg(args.lang, "init_created", str(Path(args.path).resolve())))
         for c in created:
             print("  " + c)
         for skipped in created.skipped:
-            print("  kept existing %s (not overwritten; use --force to replace it)" % skipped)
-        print("\nNext: `organizer new \"My first project\"`, then tell your assistant to read AGENTS.md.")
-        print("Keep this folder in a PRIVATE repository. It holds your real plans.")
+            print(msg(args.lang, "init_kept", skipped))
+        print(msg(args.lang, "init_next"))
+        print(msg(args.lang, "init_private"))
         print("\n" + msg(args.lang, "star"))
         return 0
 
@@ -211,10 +211,11 @@ def _run(args) -> int:
         else:
             for r in rows["files"]:
                 print("%-34s %6d lines  ~%5d tokens  %s" % (r["file"], r["lines"], r["tokens"], r["when"]))
-            print("\nEvery session:  ~%d tokens (AGENTS.md + STATUS.md)" % rows["start_tokens"])
-            print("Plus one project when you work on it: ~%d tokens on average" % rows["avg_project_tokens"])
-            print("Whole workspace: ~%d tokens (never read all at once)" % rows["total_tokens"])
-            print("Tokens are estimated as characters / 4.")
+            L = _lang_or_en(root)
+            print(msg(L, "bud_every", rows["start_tokens"]))
+            print(msg(L, "bud_project", rows["avg_project_tokens"]))
+            print(msg(L, "bud_total", rows["total_tokens"]))
+            print(msg(L, "bud_note"))
     elif args.cmd == "log":
         path = workspace.log(root, args.text, args.project)
         print(msg(_lang(root), "logged", str(path.relative_to(root))))
