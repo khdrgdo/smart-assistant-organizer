@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from .messages import msg
 from .core import (
     SECTION_ALIASES,
     STATUSES,
@@ -168,12 +169,27 @@ def _append_in_section(text: str, key: str, new_line: str, heading_default: str)
     return "\n".join(lines)
 
 
+def resolve_slug(root: Path, text: str) -> str:
+    """Exact slug first, then a unique prefix, then a unique substring. Ambiguity is an error."""
+    lang = load_config(root).get("language", "en")
+    slugs = [p.slug for p in list_projects(root)]
+    want = text.strip().lower()
+    if want.endswith(".md"):
+        want = want[:-3]
+    if want in slugs:
+        return want
+    for matches in ([s for s in slugs if want and s.startswith(want)],
+                    [s for s in slugs if want and want in s]):
+        if len(matches) == 1:
+            return matches[0]
+        if len(matches) > 1:
+            raise OrganizerError(msg(lang, "ambiguous", text, ", ".join(sorted(matches))))
+    known = ", ".join(slugs) or msg(lang, "none_yet")
+    raise OrganizerError(msg(lang, "no_project", text, known))
+
+
 def _require_project(root: Path, slug: str) -> Path:
-    path = root / "projects" / ("%s.md" % slug)
-    if not path.is_file():
-        known = ", ".join(p.slug for p in list_projects(root)) or "none yet"
-        raise OrganizerError("no project %r (projects: %s)" % (slug, known))
-    return path
+    return root / "projects" / ("%s.md" % resolve_slug(root, slug))
 
 
 def new_project(root: Path, name: str, status: str = "active") -> Path:
@@ -215,7 +231,7 @@ def log(root: Path, text: str, project: Optional[str] = None) -> Path:
     if not text.strip():
         raise OrganizerError("nothing to log")
     if project:
-        _require_project(root, project)
+        project = resolve_slug(root, project)
     day = today()
     folder = root / "log"
     folder.mkdir(exist_ok=True)
