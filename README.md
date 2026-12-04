@@ -16,12 +16,13 @@
 
 # Smart Assistant Organizer
 
-**Your AI assistant never loses your projects.**
+**Your AI assistant never loses your projects. And it never reads more than a fixed budget to find them.**
 
 Chat is a bad place to keep plans. Details scroll away, the assistant forgets, and you can no longer tell where a project stands. Smart Assistant Organizer moves the memory out of the chat and into a folder of plain Markdown files that you and your assistant both read and update.
 
 Made for use with [Instinct](https://instinct.com): it keeps your projects organized while you work with Instinct, so they do not get lost in the chat. It works just as well with any other AI assistant.
 
+- **A context budget it enforces.** By default `AGENTS.md` stays under 200 lines, `STATUS.md` under 80 and each project under 150 (configurable in `.organizer.toml`). `organizer check` warns when a file grows past it and `organizer budget` shows the estimated tokens an assistant reads per session.
 - **One page to start from.** `STATUS.md` lists every project, its state, who is waiting on whom, and the next step.
 - **One file per project.** Now, Agreed, Decisions, Waiting, Next step. Short and dated.
 - **A rule book the assistant follows.** `AGENTS.md` tells any assistant how to read, update, and verify the files.
