@@ -8,6 +8,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `organizer status --html` now writes a dashboard: a stat-card strip (total, active, waiting, stale, done), the project cards as section 01, and a review timeline (section 02) listing each live project's next review date, with overdue reviews flagged. Works in English and Arabic, no JavaScript, no network.
 
 ### Added
+- Project files get an optional `## Tried and rejected` section (Arabic: `## جُرّب واستُبعد`) in the template and the `AGENTS.md` rules: dated ideas that were ruled out, with why, so a fresh session does not propose last week's dead end. Existing projects are unaffected.
 - `organizer doctor`: one health report (check, guard and context budget). Exits 1 on guard findings or check errors, and on warnings with `--strict`. Also available to MCP clients as `organizer_doctor`.
 - A composite GitHub Action (`uses: khdrgdo/smart-assistant-organizer@main`) that runs `organizer doctor` in CI.
 - `organizer init` ends with a one-line invitation to star the repository (English or Arabic).
