@@ -117,6 +117,27 @@ File-based assistant memory has well-documented failure modes. We read the compl
 | Memory tools that send your data to a service | Nothing leaves your machine. No telemetry. A secrets and personal-data scan is built in. |
 | Heavy process for a small job | Five fixed sections. Start with one project and one file. |
 
+## Run it in CI
+
+Add the doctor to any repository that holds a workspace. It fails the build when `organizer check` finds an error or `organizer guard` finds personal data or a secret, and it prints the context budget:
+
+```yaml
+# .github/workflows/organizer.yml
+name: Organizer
+on: [push, pull_request]
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: khdrgdo/smart-assistant-organizer@main
+        with:
+          path: .          # folder that holds .organizer.toml
+          strict: false    # true also fails on warnings
+```
+
+Pin `@main` to a commit SHA if you want a fixed version. Locally the same report is `organizer doctor`.
+
 ## Commands
 
 ```text
@@ -129,6 +150,7 @@ organizer decide <slug> "decision" [--supersedes N]
 organizer touch <slug>        # confirm a project is still accurate today
 organizer mark <slug> <status>
 organizer archive <slug>
+organizer doctor [--strict]   # check + guard + budget in one report, exit 1 when unhealthy
 organizer budget [--json]     # estimated tokens an assistant reads per session
 organizer guard [paths]       # personal data and secrets scan, safe for CI
 organizer mcp                 # MCP server on stdio (see docs/assistants.md)
