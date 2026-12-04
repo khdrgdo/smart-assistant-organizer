@@ -12,8 +12,21 @@ from typing import List, Optional
 from . import __version__, workspace
 from .check import run_checks
 from .core import find_root, write_text_atomic
+from .core import load_config
 from .guard import scan
+from .messages import msg
 from .status import html_page, terminal_view, write_status
+
+
+def _lang(root: Path) -> str:
+    return load_config(root).get("language", "en")
+
+
+def _lang_or_en(root: Path) -> str:
+    try:
+        return _lang(root)
+    except Exception:
+        return "en"
 
 
 def _root(args) -> Path:
@@ -88,6 +101,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("project")
     root_opt(s)
 
+    s = sub.add_parser("mcp", help="run an MCP server on stdio so MCP-capable assistants can use this workspace")
+    root_opt(s)
+
     s = sub.add_parser("guard", help="scan for personal data and secrets (safe to run in CI)")
     s.add_argument("paths", nargs="*", help="files or folders (default: the whole workspace or the current folder)")
     root_opt(s)
@@ -148,13 +164,16 @@ def _run(args) -> int:
         if report.skipped:
             print("\nguard: no findings, but %d file(s) were not scanned (see SKIPPED above)." % len(report.skipped))
         else:
-            print("guard: clean")
+            print(msg(_lang_or_en(root), "guard_clean"))
         return 0
 
     root = _root(args)
+    if args.cmd == "mcp":
+        from .mcp import serve
+        return serve(root)
     if args.cmd == "new":
         path = workspace.new_project(root, args.name, args.status)
-        print("Created %s" % path.relative_to(root))
+        print(msg(_lang(root), "created", str(path.relative_to(root))))
     elif args.cmd == "status":
         if args.write:
             changed = write_status(root)
@@ -173,7 +192,7 @@ def _run(args) -> int:
         else:
             for i in issues:
                 print("%-5s %s: %s" % (i.level.upper(), i.where, i.message))
-            print("%d error(s), %d warning(s)" % (len(errors), len(warns)) if issues else "check: all good")
+            print(msg(_lang_or_en(root), "check_sum", len(errors), len(warns)) if issues else msg(_lang_or_en(root), "check_ok"))
         return 1 if errors or (args.strict and warns) else 0
     elif args.cmd == "budget":
         rows = workspace.budget(root)
@@ -188,19 +207,22 @@ def _run(args) -> int:
             print("Tokens are estimated as characters / 4.")
     elif args.cmd == "log":
         path = workspace.log(root, args.text, args.project)
-        print("Logged in %s" % path.relative_to(root))
+        print(msg(_lang(root), "logged", str(path.relative_to(root))))
     elif args.cmd == "decide":
-        n = workspace.decide(root, args.project, args.text, args.supersedes)
-        print("Recorded D%d in projects/%s.md" % (n, args.project))
+        slug = workspace.resolve_slug(root, args.project)
+        n = workspace.decide(root, slug, args.text, args.supersedes)
+        print(msg(_lang(root), "decided", n, slug))
     elif args.cmd == "touch":
-        workspace.touch(root, args.project)
-        print("%s marked as confirmed today" % args.project)
+        slug = workspace.resolve_slug(root, args.project)
+        workspace.touch(root, slug)
+        print(msg(_lang(root), "touched", slug))
     elif args.cmd == "mark":
-        workspace.mark(root, args.project, args.status)
-        print("%s is now %s" % (args.project, args.status))
+        slug = workspace.resolve_slug(root, args.project)
+        workspace.mark(root, slug, args.status)
+        print(msg(_lang(root), "marked", slug, args.status))
     elif args.cmd == "archive":
         dest = workspace.archive(root, args.project)
-        print("Moved to %s" % dest.relative_to(root))
+        print(msg(_lang(root), "archived", str(dest.relative_to(root))))
     return 0
 
 
