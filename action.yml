@@ -1,0 +1,43 @@
+name: "Organizer doctor"
+description: "Check an assistant workspace for stale projects, status drift, broken decisions, personal data and secrets, and report its context budget."
+author: "khdrgdo"
+branding:
+  icon: "check-circle"
+  color: "blue"
+
+inputs:
+  path:
+    description: "Folder that holds .organizer.toml"
+    required: false
+    default: "."
+  strict:
+    description: "Treat check warnings as failures (true or false)"
+    required: false
+    default: "false"
+  python-version:
+    description: "Python version to run with"
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install Smart Assistant Organizer from this action
+      shell: bash
+      run: python -m pip install --quiet "$GITHUB_ACTION_PATH"
+      env:
+        GITHUB_ACTION_PATH: ${{ github.action_path }}
+    - name: Run organizer doctor
+      shell: bash
+      env:
+        ORGANIZER_PATH: ${{ inputs.path }}
+        ORGANIZER_STRICT: ${{ inputs.strict }}
+      run: |
+        if [ "$ORGANIZER_STRICT" = "true" ]; then
+          organizer --root "$ORGANIZER_PATH" doctor --strict
+        else
+          organizer --root "$ORGANIZER_PATH" doctor
+        fi
