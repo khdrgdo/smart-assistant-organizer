@@ -146,6 +146,7 @@ def _run(args) -> int:
             print("  kept existing %s (not overwritten; use --force to replace it)" % skipped)
         print("\nNext: `organizer new \"My first project\"`, then tell your assistant to read AGENTS.md.")
         print("Keep this folder in a PRIVATE repository. It holds your real plans.")
+        print("\n" + msg(args.lang, "star"))
         return 0
 
     if args.cmd == "guard":
