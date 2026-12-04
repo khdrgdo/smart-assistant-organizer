@@ -8,6 +8,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `organizer status --html` now writes a dashboard: a stat-card strip (total, active, waiting, stale, done), the project cards as section 01, and a review timeline (section 02) listing each live project's next review date, with overdue reviews flagged. Works in English and Arabic, no JavaScript, no network.
 
 ### Added
+- `organizer init` ends with a one-line invitation to star the repository (English or Arabic).
 - `organizer mcp`: a small MCP server on stdio (standard library only). MCP-capable assistants get tools for status, check, budget, guard, log, decide, touch and new project, limited to the workspace it starts in. It speaks the `initialize` handshake of MCP revisions up to 2025-11-25; the newer stateless revision is not implemented yet.
 - Project names can be shortened: `organizer touch web` finds `website-redesign` when only one project matches (exact name first, then prefix, then substring). Several matches are an error that lists them.
 - Terminal messages follow `language` in `.organizer.toml`: workspaces set to `ar` get Arabic confirmations and errors for the project commands.
