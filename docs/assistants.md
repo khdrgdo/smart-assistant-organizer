@@ -27,3 +27,13 @@ Which tool reads which file name changes over time. Check your tool's own docume
 1. Ask: "Where did we stop on `<project>`?" The assistant should open `STATUS.md` and then the project file, and answer from them.
 2. Run `organizer budget` to see how much text the assistant reads each session.
 3. Run `organizer check` after a long session. It flags stale projects and a `STATUS.md` that was not refreshed.
+
+## MCP server
+
+If your assistant supports MCP (Model Context Protocol), it can use the workspace as tools instead of reading files. Add a stdio server that runs:
+
+```
+organizer --root /path/to/your/workspace mcp
+```
+
+Most clients take a config like `{"mcpServers": {"organizer": {"command": "organizer", "args": ["--root", "/path/to/your/workspace", "mcp"]}}}`. The tools are `organizer_status`, `organizer_check`, `organizer_budget`, `organizer_guard`, `organizer_log`, `organizer_decide`, `organizer_touch` and `organizer_new_project`. The server only touches the workspace you point it at, and `organizer_guard` never returns the text it matched. It implements the `initialize` handshake of MCP revisions up to 2025-11-25.
