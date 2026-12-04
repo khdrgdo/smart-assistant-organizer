@@ -18,6 +18,8 @@
 
 **Your AI assistant never loses your projects. And it never reads more than a fixed budget to find them.**
 
+The example workspace costs your assistant about **1.2k tokens per session** (`organizer budget`, estimated as characters / 4). Run it on your own folder and see your bill.
+
 Chat is a bad place to keep plans. Details scroll away, the assistant forgets, and you can no longer tell where a project stands. Smart Assistant Organizer moves the memory out of the chat and into a folder of plain Markdown files that you and your assistant both read and update.
 
 Made for use with [Instinct](https://instinct.com): it keeps your projects organized while you work with Instinct, so they do not get lost in the chat. It works just as well with any other AI assistant.
@@ -32,6 +34,10 @@ Made for use with [Instinct](https://instinct.com): it keeps your projects organ
 
 <p align="center">
   <img src="assets/status-page.png" alt="The generated status page: three fictional projects with state, next step and what each side is waiting on" width="860">
+</p>
+
+<p align="center">
+  <img src="assets/1-demo.gif" alt="Terminal demo: status, touch with a partial name, budget and doctor on the example workspace" width="860">
 </p>
 
 ## Quick start
