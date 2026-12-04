@@ -128,7 +128,9 @@ organizer decide <slug> "decision" [--supersedes N]
 organizer touch <slug>        # confirm a project is still accurate today
 organizer mark <slug> <status>
 organizer archive <slug>
+organizer budget [--json]     # estimated tokens an assistant reads per session
 organizer guard [paths]       # personal data and secrets scan, safe for CI
+organizer mcp                 # MCP server on stdio (see docs/assistants.md)
 ```
 
 ## Privacy
