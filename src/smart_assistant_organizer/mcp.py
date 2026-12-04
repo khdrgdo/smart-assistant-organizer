@@ -39,6 +39,10 @@ TOOLS: Dict[str, Dict[str, Any]] = {
         "description": "Estimated tokens an assistant reads per session and per project.",
         "inputSchema": _obj({}),
     },
+    "organizer_doctor": {
+        "description": "One health report: check + guard + context budget. Run it before ending a session.",
+        "inputSchema": _obj({}),
+    },
     "organizer_guard": {
         "description": "Scan the workspace for personal data and secrets. Matched text is never returned.",
         "inputSchema": _obj({}),
@@ -72,6 +76,10 @@ def _call(root: Path, name: str, a: Dict[str, Any]) -> str:
         return "\n".join("%s %s: %s" % (i.level.upper(), i.where, i.message) for i in issues)
     if name == "organizer_budget":
         return json.dumps(workspace.budget(root), indent=2, ensure_ascii=False)
+    if name == "organizer_doctor":
+        from .doctor import diagnose, render
+        healthy, details = diagnose(root)
+        return render(details, healthy)
     if name == "organizer_guard":
         report = scan(root, None)
         lines = ["%s:%d: %s" % (f.path, f.line, f.kind) for f in report]
