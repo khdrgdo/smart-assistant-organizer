@@ -24,6 +24,7 @@ Update the project file during the conversation, not later. After any exchange t
 | Where things stand today | `## Now` (rewrite, keep it to a few lines) |
 | Something the person agreed to | `## Agreed` (add a dated bullet) |
 | A choice that was made | `## Decisions` (append only, see rule 4) |
+| An idea that was tried or ruled out | `## Tried and rejected` (dated, with why). Read it before proposing something new |
 | Something you need from the person, or they need from you | `## Waiting` as `- [ ] me: ...` or `- [ ] assistant: ...`. Tick `[x]` when done |
 | The single most useful next action | `## Next step` (one line, says who does it) |
 
