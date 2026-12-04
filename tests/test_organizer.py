@@ -466,6 +466,18 @@ class InitStarLineTests(Base):
             self.assertIn(heading, text)
             self.assertEqual(main(["--root", str(ws), "doctor"]), 0)
 
+    def test_hook_claude_prints_valid_session_start_config(self):
+        import io, json
+        from contextlib import redirect_stdout
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(main(["hook", "claude"]), 0)
+        cfg = json.loads(buf.getvalue())
+        entry = cfg["hooks"]["SessionStart"][0]
+        self.assertIn("compact", entry["matcher"])
+        self.assertEqual(entry["hooks"][0]["type"], "command")
+        self.assertEqual(entry["hooks"][0]["command"], "organizer status")
+
 
 class DoctorTests(CliTests):
     def test_healthy_workspace(self):
