@@ -444,6 +444,31 @@ class InitStarLineTests(Base):
             self.assertIn(needle, buf.getvalue())
 
 
+class DoctorTests(CliTests):
+    def test_healthy_workspace(self):
+        self.run_cli("new", "Demo")
+        self.assertEqual(self.run_cli("doctor"), 0)
+
+    def test_guard_finding_makes_it_unhealthy(self):
+        self.run_cli("new", "Demo")
+        (self.root / "projects" / "demo.md").write_text(
+            (self.root / "projects" / "demo.md").read_text(encoding="utf-8") + "\nmail jane.doe@gmail.com\n",  # organizer-guard: ignore
+            encoding="utf-8")
+        self.assertEqual(self.run_cli("doctor"), 1)
+
+    def test_strict_fails_on_warnings(self):
+        self.run_cli("new", "Demo")
+        self.assertEqual(self.run_cli("doctor", "--strict"), 1)  # a fresh project has warnings, see `check --strict`
+
+    def test_report_names_the_pieces(self):
+        from smart_assistant_organizer.doctor import diagnose, render
+        self.run_cli("new", "Demo")
+        healthy, d = diagnose(self.root)
+        text = render(d, healthy)
+        for word in ("Context budget", "Check:", "Guard:", "doctor: healthy"):
+            self.assertIn(word, text)
+
+
 class ExampleTests(unittest.TestCase):
     """The shipped examples must stay valid and free of personal data."""
 
