@@ -337,6 +337,102 @@ class CliTests(Base):
             os.environ.pop("ORGANIZER_TODAY", None)
 
 
+class PartialSlugTests(CliTests):
+    def test_prefix_and_substring_match(self):
+        self.run_cli("new", "Website redesign")
+        self.run_cli("new", "Tax filing")
+        self.assertEqual(self.run_cli("touch", "web"), 0)
+        self.assertEqual(self.run_cli("mark", "filing", "waiting"), 0)
+        self.assertEqual(self.run_cli("decide", "tax", "File by May"), 0)
+        self.assertEqual(self.run_cli("log", "called", "-p", "web"), 0)
+        self.assertIn("File by May", (self.root / "projects" / "tax-filing.md").read_text(encoding="utf-8"))
+
+    def test_ambiguous_match_is_an_error(self):
+        self.run_cli("new", "Tax 2025")
+        self.run_cli("new", "Tax 2026")
+        self.assertEqual(self.run_cli("touch", "tax"), 2)
+        self.assertEqual(self.run_cli("touch", "tax-2026"), 0)
+
+    def test_exact_slug_wins_over_longer_names(self):
+        self.run_cli("new", "Tax")
+        self.run_cli("new", "Tax audit")
+        self.assertEqual(self.run_cli("touch", "tax"), 0)
+
+    def test_unknown_still_errors(self):
+        self.run_cli("new", "Demo")
+        self.assertEqual(self.run_cli("touch", "zzz"), 2)
+
+
+class ArabicMessageTests(Base):
+    def test_arabic_messages(self):
+        from smart_assistant_organizer.messages import MESSAGES, msg
+        self.assertEqual(set(MESSAGES["en"]), set(MESSAGES["ar"]))
+        self.assertIn("مشروع", msg("ar", "no_project", "x", "y"))
+        self.assertEqual(msg("xx", "check_ok"), msg("en", "check_ok"))
+
+    def test_arabic_workspace_reports_in_arabic(self):
+        import io
+        from contextlib import redirect_stdout
+        workspace.init(self.root / "ar", "ar", [], False)
+        cwd = os.getcwd()
+        os.chdir(self.root / "ar")
+        try:
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                main(["new", "مشروع تجريبي"])
+        finally:
+            os.chdir(cwd)
+        self.assertIn("تم إنشاء", buf.getvalue())
+
+
+class McpTests(Base):
+    def rpc(self, *msgs):
+        import io, json
+        from smart_assistant_organizer.mcp import serve
+        out = io.StringIO()
+        serve(self.root, io.StringIO("\n".join(json.dumps(m) for m in msgs) + "\n"), out)
+        return [json.loads(l) for l in out.getvalue().splitlines()]
+
+    def test_handshake_and_tools(self):
+        r = self.rpc(
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        )
+        self.assertEqual(len(r), 2)  # the notification gets no reply
+        self.assertEqual(r[0]["result"]["protocolVersion"], "2025-11-25")
+        names = {t["name"] for t in r[1]["result"]["tools"]}
+        self.assertIn("organizer_log", names)
+        self.assertIn("organizer_status", names)
+
+    def test_call_flow_and_errors(self):
+        call = lambda i, n, a: {"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": n, "arguments": a}}
+        r = self.rpc(
+            call(1, "organizer_new_project", {"name": "Website redesign"}),
+            call(2, "organizer_decide", {"project": "web", "text": "Use plain HTML"}),
+            call(3, "organizer_touch", {"project": "ghost"}),
+            call(4, "organizer_status", {}),
+            call(5, "nope", {}),
+            {"jsonrpc": "2.0", "id": 6, "method": "bogus"},
+        )
+        self.assertFalse(r[0]["result"]["isError"])
+        self.assertFalse(r[1]["result"]["isError"])
+        self.assertTrue(r[2]["result"]["isError"])
+        self.assertIn("Website redesign", r[3]["result"]["content"][0]["text"])
+        self.assertEqual(r[4]["error"]["code"], -32602)
+        self.assertEqual(r[5]["error"]["code"], -32601)
+        self.assertIn("Use plain HTML", (self.root / "projects" / "website-redesign.md").read_text(encoding="utf-8"))
+
+    def test_bad_json_does_not_kill_server(self):
+        import io, json
+        from smart_assistant_organizer.mcp import serve
+        out = io.StringIO()
+        serve(self.root, io.StringIO('not json\n{"jsonrpc":"2.0","id":1,"method":"ping"}\n'), out)
+        lines = [json.loads(l) for l in out.getvalue().splitlines()]
+        self.assertEqual(lines[0]["error"]["code"], -32700)
+        self.assertEqual(lines[1]["result"], {})
+
+
 class ExampleTests(unittest.TestCase):
     """The shipped examples must stay valid and free of personal data."""
 
