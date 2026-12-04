@@ -108,6 +108,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--strict", action="store_true", help="treat check warnings as failures")
     root_opt(s)
 
+    s = sub.add_parser("hook", help="print a ready-made hook config that re-injects STATUS after a session starts or is compacted")
+    s.add_argument("assistant", choices=["claude"], help="which assistant's settings format to print")
+
     s = sub.add_parser("guard", help="scan for personal data and secrets (safe to run in CI)")
     s.add_argument("paths", nargs="*", help="files or folders (default: the whole workspace or the current folder)")
     root_opt(s)
@@ -170,6 +173,16 @@ def _run(args) -> int:
             print("\nguard: no findings, but %d file(s) were not scanned (see SKIPPED above)." % len(report.skipped))
         else:
             print(msg(_lang_or_en(root), "guard_clean"))
+        return 0
+
+    if args.cmd == "hook":
+        # Claude Code: a SessionStart command hook adds its stdout to the model's context.
+        # Source: https://code.claude.com/docs/en/hooks-guide ("Re-inject context after compaction").
+        config = {"hooks": {"SessionStart": [{
+            "matcher": "startup|resume|clear|compact",
+            "hooks": [{"type": "command", "command": "organizer status"}],
+        }]}}
+        print(json.dumps(config, indent=2))
         return 0
 
     root = _root(args)
